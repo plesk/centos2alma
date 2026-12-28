@@ -1,12 +1,10 @@
 # Copyright 1999 - 2026. Plesk International GmbH. All rights reserved.
 
-import collections
 import os
 import platform
-import shutil
 import subprocess
 
-from pleskdistup.common import action, dist, files, log, version
+from pleskdistup.common import action, dist, log, version
 
 
 # Todo. Action is not relevant now, because we checking the same thing of framework side
@@ -127,61 +125,6 @@ class AssertRedHatKernelInstalled(action.CheckAction):
         return len(redhat_kernel_packages) > 0
 
 
-class AssertLocalRepositoryNotPresent(action.CheckAction):
-    def __init__(self):
-        self.name = "checking if the local repository is present"
-        self.description = """There are rpm repository with local storage present. Leapp does support such kind of repositories.
-\tPlease remove the local repositories to proceed the conversion. Files where locally stored repositories are defined:
-\t- {}
-"""
-
-    def _is_repo_contains_local_storage(self, repo_file) -> bool:
-        with open(repo_file) as f:
-            repository_content = f.read()
-            return ("baseurl=file:" in repository_content or "baseurl = file:" in repository_content or
-                    "metalink=file:" in repository_content or "metalink = file:" in repository_content or
-                    "mirrorlist=file:" in repository_content or "mirrorlist = file:" in repository_content)
-
-    def _do_check(self) -> bool:
-        # CentOS-Media.repo is a special file which is created by default on CentOS 7. It contains a local repository
-        # but leapp allows it anyway. So we could skip it.
-        local_repositories_files = [file for file in files.find_files_case_insensitive("/etc/yum.repos.d", ["*.repo"])
-                                    if os.path.basename(file) != "CentOS-Media.repo" and self._is_repo_contains_local_storage(file)]
-
-        if len(local_repositories_files) == 0:
-            return True
-
-        self.description = self.description.format("\n\t- ".join(local_repositories_files))
-        return False
-
-
-class AssertThereIsNoRepositoryDuplicates(action.CheckAction):
-    def __init__(self):
-        self.name = "checking if there are duplicate repositories"
-        self.description = """There are duplicate repositories present:
-\t- {}
-
-\tPlease remove the duplicate to proceed the conversion.
-"""
-
-    def _do_check(self) -> bool:
-        repositories = []
-        repofiles = files.find_files_case_insensitive("/etc/yum.repos.d", ["*.repo"])
-        for repofile in repofiles:
-            with open(repofile, "r") as f:
-                for line in f.readlines():
-                    line = line.strip()
-                    if line.startswith("[") and line.endswith("]"):
-                        repositories.append(line)
-
-        duplicates = [repository for repository, count in collections.Counter(repositories).items() if count > 1]
-        if len(duplicates) == 0:
-            return True
-
-        self.description = self.description.format("\n\t- ".join(duplicates))
-        return False
-
-
 class AssertPackagesUpToDate(action.CheckAction):
     def __init__(self):
         self.name = "checking if all packages are up to date"
@@ -191,59 +134,3 @@ class AssertPackagesUpToDate(action.CheckAction):
         subprocess.check_call(["/usr/bin/yum", "clean", "all"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         checker = subprocess.run(["/usr/bin/yum", "check-update"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         return checker.returncode == 0
-
-
-class AssertAvailableSpaceForLocation(action.CheckAction):
-    def __init__(self, location: str, required_space: int):
-        self.name = f"checking available space for {location}"
-        self.location = location
-        self.required_space = required_space
-        self.description = """There is insufficient disk space available. Leapp requires a minimum of {} of free space
-\ton the disk where the '{}' directory is located. Available space: {}.
-\tFree up enough disk space and try again.
-"""
-
-    def _huminize_size(self, size) -> str:
-        original = size
-        for unit in ("B", "KB", "MB", "GB", "TB"):
-            if size < 1024:
-                return f"{size:.2f} {unit}"
-            size /= 1024
-        return f"{original} B"
-
-    def _do_check(self) -> bool:
-        if not os.path.exists(self.location):
-            self.description = f"The leapp required location '{self.location}' does not exist. To proceed with the conversion, create the directory."
-            return False
-
-        available_space = shutil.disk_usage(self.location)[2]
-        if available_space >= self.required_space:
-            return True
-
-        self.description = self.description.format(self._huminize_size(self.required_space), self.location, self._huminize_size(available_space))
-        return False
-
-
-class AssertNoAbsoluteLinksInRoot(action.CheckAction):
-    def __init__(self):
-        self.name = "checking there are no absolute links in the root directory"
-        self.description = """Absolute links are present in the root directory. Leapp does not support absolute links in '/'.
-\tFrom leapp source: "After rebooting, parts of the upgrade process can fail if symbolic links in point to absolute paths."
-\tTo proceed with the conversion, change the links to relative ones for following files:
-\t- {}
-"""
-
-    def _do_check(self) -> bool:
-        absolute_links = []
-        for directory in os.listdir('/'):
-            dirpath = os.path.join('/', directory)
-            if os.path.islink(dirpath):
-                target = os.readlink(dirpath)
-                if os.path.isabs(target):
-                    absolute_links.append(dirpath)
-
-        if len(absolute_links) == 0:
-            return True
-
-        self.description = self.description.format("\n\t- ".join(absolute_links))
-        return False
