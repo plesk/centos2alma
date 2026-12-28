@@ -273,7 +273,7 @@ class Centos2AlmaConverter(DistUpgrader):
             common_actions.AssertOsVendorPhpUsedByWebsites(FIRST_SUPPORTED_BY_ALMA_8_PHP_VERSION),
             common_actions.AssertGrub2Installed(),
             common_actions.AssertNoMoreThenOneKernelNamedNIC(),
-            centos2alma_actions.AssertRedHatKernelInstalled(),
+            common_actions.AssertRedHatKernelInstalled(),
             common_actions.AssertLastInstalledKernelInUse(),
             common_actions.AssertLocalRepositoryNotPresent(),
             common_actions.AssertIPRepositoryNotPresent(),
