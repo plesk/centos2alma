@@ -149,7 +149,7 @@ class Centos2AlmaConverter(DistUpgrader):
             "Prepare configurations": [
                 common_actions.RepairPleskInstallation(),  # Executed at the finish phase only
                 common_actions.RevertChangesInGrub(),
-                centos2alma_actions.PrepareLeappConfigurationBackup(),
+                common_actions.PrepareLeappConfigurationBackup(),
                 centos2alma_actions.RemoveOldMigratorThirparty(),
                 common_actions.FetchKernelCareGPGKey(),
                 common_actions.FetchPleskGPGKey(),
@@ -173,7 +173,7 @@ class Centos2AlmaConverter(DistUpgrader):
                 common_actions.UninstallTuxcareEls(),
                 common_actions.PreserveMariadbConfig(),
                 common_actions.SubstituteSshPermitRootLoginConfigured(),
-                centos2alma_actions.UseSystemResolveForLeappContainer(),
+                common_actions.UseSystemResolveForLeappContainer(),
             ],
             "Handle plesk related services": [
                 common_actions.DisablePleskRelatedServicesDuringUpgrade(),
