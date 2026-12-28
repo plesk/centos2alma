@@ -265,8 +265,8 @@ class Centos2AlmaConverter(DistUpgrader):
         checks = [
             common_actions.AssertPleskVersionIsAvailable(),
             common_actions.AssertPleskInstallerNotInProgress(),
-            centos2alma_actions.AssertAvailableSpaceForLocation("/var/lib", REQUIRED_MINUMUM_SPACE_FOR_OVERLAY),
-            centos2alma_actions.AssertAvailableSpaceForLocation("/boot", 100 * 1024 * 1024),  # 100M required minimum space to store bootloader
+            common_actions.AssertAvailableSpaceForLocation("/var/lib", REQUIRED_MINUMUM_SPACE_FOR_OVERLAY),
+            common_actions.AssertAvailableSpaceForLocation("/boot", 100 * 1024 * 1024),  # 100M required minimum space to store bootloader
             common_actions.AssertMinPhpVersionInstalled(FIRST_SUPPORTED_BY_ALMA_8_PHP_VERSION),
             common_actions.AssertMinPhpVersionUsedByWebsites(FIRST_SUPPORTED_BY_ALMA_8_PHP_VERSION),
             common_actions.AssertMinPhpVersionUsedByCron(FIRST_SUPPORTED_BY_ALMA_8_PHP_VERSION),
@@ -275,10 +275,10 @@ class Centos2AlmaConverter(DistUpgrader):
             centos2alma_actions.AssertNoMoreThenOneKernelNamedNIC(),
             centos2alma_actions.AssertRedHatKernelInstalled(),
             centos2alma_actions.AssertLastInstalledKernelInUse(),
-            centos2alma_actions.AssertLocalRepositoryNotPresent(),
-            centos2alma_actions.AssertIPRepositoryNotPresent(),
+            common_actions.AssertLocalRepositoryNotPresent(),
+            common_actions.AssertIPRepositoryNotPresent(),
             centos2alma_actions.AssertCentosEOLedRepositoriesNotPresent(),
-            centos2alma_actions.AssertThereIsNoRepositoryDuplicates(),
+            common_actions.AssertNoRepositoryDuplicates(),
             common_actions.AssertConfigurationConflictsResolved(["/etc/my.cnf"]),
             centos2alma_actions.AssertMariadbRepoAvailable(),
             common_actions.AssertMariadbRepoEnabled(
@@ -290,7 +290,7 @@ class Centos2AlmaConverter(DistUpgrader):
             centos2alma_actions.AssertPackagesUpToDate(),
             centos2alma_actions.CheckOutdatedLetsencryptExtensionRepository(),
             centos2alma_actions.AssertPleskRepositoriesNotNoneLink(),
-            centos2alma_actions.AssertNoAbsoluteLinksInRoot(),
+            common_actions.AssertNoAbsoluteLinksInRoot(),
             centos2alma_actions.CheckSourcePointsToArchiveURL(),
             common_actions.AssertNoMoreThenOneKernelDevelInstalled(),
             common_actions.AssertEnoughRamForAmavis(ALMALINUX8_AMAVIS_REQUIRED_RAM, self.amavis_upgrade_allowed),
