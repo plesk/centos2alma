@@ -198,7 +198,12 @@ class Centos2AlmaConverter(DistUpgrader):
                 common_actions.StartPleskBasicServices(),
             ],
             "Remove conflicting packages": [
-                centos2alma_actions.RemovingPleskConflictPackages(),
+                common_actions.RemovingPleskConflictPackages([
+                    "openssl11-libs",
+                    "python36-PyYAML",
+                    "GeoIP",
+                    "psa-mod_proxy",
+                ]),
                 centos2alma_actions.RemovePleskOutdatedPackages(),
             ],
             "Update databases": [

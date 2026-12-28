@@ -8,35 +8,6 @@ from pleskdistup.common import action, files, leapp_configs, log, motd, packages
 from pleskdistup.upgrader import PathType
 
 
-class RemovingPleskConflictPackages(action.ActiveAction):
-
-    def __init__(self):
-        self.name = "remove plesk conflict packages"
-        self.conflict_pkgs = [
-            "openssl11-libs",
-            "python36-PyYAML",
-            "GeoIP",
-            "psa-mod_proxy",
-        ]
-
-    def _prepare_action(self) -> action.ActionResult:
-        packages.remove_packages(rpm.filter_installed_packages(self.conflict_pkgs))
-        return action.ActionResult()
-
-    def _post_action(self) -> action.ActionResult:
-        return action.ActionResult()
-
-    def _revert_action(self) -> action.ActionResult:
-        packages.install_packages(self.conflict_pkgs)
-        return action.ActionResult()
-
-    def estimate_prepare_time(self):
-        return 2
-
-    def estimate_revert_time(self):
-        return 10
-
-
 class RemovePleskOutdatedPackages(action.ActiveAction):
     outdated_pkgs: typing.List[str]
 
