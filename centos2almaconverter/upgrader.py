@@ -187,7 +187,7 @@ class Centos2AlmaConverter(DistUpgrader):
                 centos2alma_actions.ReinstallRoundcubePleskComponents(),
                 centos2alma_actions.ReinstallConflictPackages(options.state_dir),
                 centos2alma_actions.ReinstallPerlCpanModules(options.state_dir),
-                centos2alma_actions.DisableSuspiciousKernelModules(),
+                common_actions.DisableSuspiciousKernelModules(),
                 common_actions.HandleUpdatedSpamassassinConfig(),
                 common_actions.DisableSelinuxDuringUpgrade(),
                 common_actions.RestoreMissingNginx(),

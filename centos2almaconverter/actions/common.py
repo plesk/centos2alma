@@ -4,7 +4,7 @@ import shutil
 import subprocess
 import typing
 
-from pleskdistup.common import action, dns, files, log, motd, rpm, util
+from pleskdistup.common import action, dns, log, motd, rpm, util
 
 
 class FixNamedConfig(action.ActiveAction):
@@ -54,47 +54,6 @@ class FixNamedConfig(action.ActiveAction):
     def _revert_action(self) -> action.ActionResult:
         for bind_configs in dns.get_all_includes_from_bind_config(self.named_conf, chroot_dir=self.chrooted_configuration_path):
             self._remove_included_files(bind_configs)
-
-        return action.ActionResult()
-
-
-class DisableSuspiciousKernelModules(action.ActiveAction):
-    def __init__(self):
-        self.name = "rule suspicious kernel modules"
-        self.suspicious_modules = ["pata_acpi", "btrfs", "floppy"]
-        self.modules_konfig_path = "/etc/modprobe.d/pataacpibl.conf"
-
-    def _get_enabled_modules(self, lookup_modules: typing.List[str]) -> typing.List[str]:
-        modules = []
-        modules_list = subprocess.check_output(["/usr/sbin/lsmod"], universal_newlines=True).splitlines()
-        for line in modules_list:
-            module_name = line[:line.find(' ')]
-            if module_name in lookup_modules:
-                modules.append(module_name)
-        return modules
-
-    def _prepare_action(self) -> action.ActionResult:
-        with open(self.modules_konfig_path, "a") as kern_mods_config:
-            for suspicious_module in self.suspicious_modules:
-                kern_mods_config.write("blacklist {module}\n".format(module=suspicious_module))
-
-        for enabled_modules in self._get_enabled_modules(self.suspicious_modules):
-            util.logged_check_call(["/usr/sbin/rmmod", enabled_modules])
-
-        return action.ActionResult()
-
-    def _post_action(self) -> action.ActionResult:
-        for module in self.suspicious_modules:
-            files.replace_string(self.modules_konfig_path, "blacklist " + module, "")
-
-        return action.ActionResult()
-
-    def _revert_action(self) -> action.ActionResult:
-        if not os.path.exists(self.modules_konfig_path):
-            return action.ActionResult()
-
-        for module in self.suspicious_modules:
-            files.replace_string(self.modules_konfig_path, "blacklist " + module, "")
 
         return action.ActionResult()
 
