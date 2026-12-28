@@ -163,7 +163,7 @@ class Centos2AlmaConverter(DistUpgrader):
                 centos2alma_actions.FixupImunify(),
                 common_actions.UpdatePlesk(),
                 centos2alma_actions.PostgresReinstallModernPackage(),
-                centos2alma_actions.FixNamedConfig(),
+                common_actions.FixNamedConfig(),
                 common_actions.DisablePleskSshBanner(),
                 centos2alma_actions.FixSyslogLogrotateConfig(options.state_dir),
                 common_actions.SetMinDovecotDhParamSize(dhparam_size=2048),

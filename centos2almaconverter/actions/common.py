@@ -4,58 +4,7 @@ import shutil
 import subprocess
 import typing
 
-from pleskdistup.common import action, dns, log, motd, rpm, util
-
-
-class FixNamedConfig(action.ActiveAction):
-    def __init__(self):
-        self.name = "fix named configuration"
-        self.named_conf = "/etc/named.conf"
-        self.chrooted_configuration_path = "/var/named/chroot"
-
-    def _is_required(self) -> bool:
-        return os.path.exists(self.named_conf) and os.path.exists(os.path.join(self.chrooted_configuration_path, self.named_conf))
-
-    def _handle_included_file(self, chrooted_file: str):
-        target_file = chrooted_file.replace(self.chrooted_configuration_path, "")
-
-        target_file_directory = os.path.dirname(target_file)
-        if not os.path.exists(target_file_directory):
-            os.makedirs(target_file_directory)
-
-        if not os.path.exists(target_file):
-            if os.path.exists(chrooted_file):
-                os.symlink(chrooted_file, target_file)
-            else:
-                with open(target_file, "w") as _:
-                    pass
-
-        if os.path.getsize(target_file) == 0:
-            with open(target_file, "w") as f:
-                f.write("# centos2alma workaround commentary")
-
-    def _prepare_action(self) -> action.ActionResult:
-        for bind_configs in dns.get_all_includes_from_bind_config(self.named_conf, chroot_dir=self.chrooted_configuration_path):
-            self._handle_included_file(bind_configs)
-
-        return action.ActionResult()
-
-    def _remove_included_files(self, chrooted_file: str):
-        target_file = chrooted_file.replace(self.chrooted_configuration_path, "")
-        if os.path.islink(target_file):
-            os.unlink(target_file)
-
-    def _post_action(self) -> action.ActionResult:
-        for bind_configs in dns.get_all_includes_from_bind_config(self.named_conf, chroot_dir=self.chrooted_configuration_path):
-            self._remove_included_files(bind_configs)
-
-        return action.ActionResult()
-
-    def _revert_action(self) -> action.ActionResult:
-        for bind_configs in dns.get_all_includes_from_bind_config(self.named_conf, chroot_dir=self.chrooted_configuration_path):
-            self._remove_included_files(bind_configs)
-
-        return action.ActionResult()
+from pleskdistup.common import action, log, motd, rpm, util
 
 
 class FixSyslogLogrotateConfig(action.ActiveAction):
