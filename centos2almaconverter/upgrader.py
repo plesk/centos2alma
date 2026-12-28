@@ -169,7 +169,7 @@ class Centos2AlmaConverter(DistUpgrader):
                 common_actions.SetMinDovecotDhParamSize(dhparam_size=2048),
                 common_actions.RestoreDovecotConfiguration(options.state_dir),
                 common_actions.RestoreRoundcubeConfiguration(options.state_dir),
-                centos2alma_actions.RecreateAwstatConfigurationFiles(),
+                common_actions.RecreateAwstatsConfigurationFiles(model_conf_path="/etc/awstats/awstats.model.conf"),
                 common_actions.UninstallTuxcareEls(),
                 common_actions.PreserveMariadbConfig(),
                 common_actions.SubstituteSshPermitRootLoginConfigured(),
