@@ -1,6 +1,5 @@
 # Copyright 1999 - 2026. Plesk International GmbH. All rights reserved.
 
-from pleskdistup import actions as common_actions
 from pleskdistup.common import action, util, leapp_configs, files, rpm
 
 
@@ -77,10 +76,3 @@ class AdoptKolabRepositories(action.ActiveAction):
 
     def estimate_post_time(self) -> int:
         return 2 * 60
-
-
-class FetchImunifyGPGKey(common_actions.FetchGPGKeyForLeapp):
-    def __init__(self):
-        self.name = "fetching Imunify360 GPG key"
-        self.target_repository_files_regex = ["imunify*.repo"]
-        super().__init__()

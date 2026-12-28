@@ -153,7 +153,7 @@ class Centos2AlmaConverter(DistUpgrader):
                 centos2alma_actions.RemoveOldMigratorThirparty(),
                 common_actions.FetchKernelCareGPGKey(),
                 common_actions.FetchPleskGPGKey(),
-                centos2alma_actions.FetchImunifyGPGKey(),
+                common_actions.FetchImunifyGPGKey(),
                 centos2alma_actions.LeapReposConfiguration(),
                 centos2alma_actions.LeapChoicesConfiguration(),
                 centos2alma_actions.FixEpelPythonPackageMappings(),
