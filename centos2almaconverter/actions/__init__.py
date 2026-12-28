@@ -5,5 +5,4 @@ from .convert import *
 from .extensions import *
 from .mariadb import *
 from .packages import *
-from .perl import *
 from .postgres import *
