@@ -320,7 +320,7 @@ class Centos2AlmaConverter(DistUpgrader):
         ]
 
         if not self.upgrade_postgres_allowed:
-            checks.append(centos2alma_actions.AssertOutdatedPostgresNotInstalled())
+            checks.append(common_actions.AssertOutdatedPostgresNotInstalled(centos2alma_actions.ALMA8_POSTGRES_VERSION))
         else:
             checks.append(centos2alma_actions.AssertPostgresLocaleMatchesSystemOne())
         if not self.remove_unknown_perl_modules:
