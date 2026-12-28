@@ -3,9 +3,8 @@ import os
 import typing
 import shutil
 import subprocess
-import re
 
-from pleskdistup.common import action, files, leapp_configs, log, motd, packages, plesk, rpm, systemd, util
+from pleskdistup.common import action, files, leapp_configs, log, motd, packages, rpm, util
 from pleskdistup.upgrader import PathType
 
 
@@ -61,76 +60,6 @@ class RemovePleskOutdatedPackages(action.ActiveAction):
 
     def estimate_prepare_time(self) -> int:
         return 2
-
-
-class ReinstallPhpmyadminPleskComponents(action.ActiveAction):
-    def __init__(self):
-        self.name = "re-installing plesk components"
-
-    def _prepare_action(self) -> action.ActionResult:
-        components_pkgs = [
-            "psa-phpmyadmin",
-        ]
-
-        packages.remove_packages(rpm.filter_installed_packages(components_pkgs))
-        return action.ActionResult()
-
-    def _post_action(self) -> action.ActionResult:
-        # We should reinstall psa-phpmyadmin over plesk installer to make sure every trigger
-        # will be called. It's because triggers that creates phpmyadmin configuration files
-        # expect plesk on board. Hence when we install the package in scope of temporary OS
-        # the file can't be created.
-        phpmyadmin_package_name: str = "psa-phpmyadmin"
-        if packages.is_package_installed(phpmyadmin_package_name):
-            packages.remove_packages([phpmyadmin_package_name])
-
-        util.logged_check_call(["/usr/sbin/plesk", "installer", "update"])
-
-        return action.ActionResult()
-
-    def _revert_action(self) -> action.ActionResult:
-        util.logged_check_call(["/usr/sbin/plesk", "installer", "update"])
-        systemd.restart_services(["sw-cp-server"])
-        return action.ActionResult()
-
-    def estimate_prepare_time(self):
-        return 10
-
-    def estimate_post_time(self):
-        return 60
-
-    def estimate_revert_time(self):
-        return 3 * 60
-
-
-class ReinstallRoundcubePleskComponents(action.ActiveAction):
-    def __init__(self):
-        self.name = "re-installing roundcube plesk components"
-
-    def is_required(self) -> bool:
-        return plesk.is_component_installed("roundcube")
-
-    def _prepare_action(self) -> action.ActionResult:
-        packages.remove_packages(rpm.filter_installed_packages(["plesk-roundcube"]))
-        return action.ActionResult()
-
-    def _post_action(self) -> action.ActionResult:
-        util.logged_check_call(["/usr/sbin/plesk", "installer", "add", "--components", "roundcube"])
-        return action.ActionResult()
-
-    def _revert_action(self) -> action.ActionResult:
-        util.logged_check_call(["/usr/sbin/plesk", "installer", "add", "--components", "roundcube"])
-        systemd.restart_services(["sw-cp-server"])
-        return action.ActionResult()
-
-    def estimate_prepare_time(self):
-        return 10
-
-    def estimate_post_time(self):
-        return 60
-
-    def estimate_revert_time(self):
-        return 3 * 60
 
 
 class ReinstallConflictPackages(action.ActiveAction):
@@ -367,27 +296,6 @@ class AdoptRackspaceEpelRepository(action.ActiveAction):
         return action.ActionResult()
 
 
-class AssertPleskRepositoriesNotNoneLink(action.CheckAction):
-    def __init__(self):
-        self.name = "checking if plesk repositories are adoptable"
-        self.description = """There are plesk repositories has none link. To proceed the conversion, remove following repositories:
-\t- {}
-"""
-
-    def _do_check(self) -> bool:
-        none_link_repos = []
-        for file in files.find_files_case_insensitive("/etc/yum.repos.d", ["plesk*.repo"]):
-            for repo in rpm.extract_repodata(file):
-                if rpm.repository_has_none_link(repo):
-                    none_link_repos.append(f"{repo.id!r} from repofile {file!r}")
-
-        if len(none_link_repos) == 0:
-            return True
-
-        self.description = self.description.format("\n\t- ".join(none_link_repos))
-        return False
-
-
 class AssertCentosEOLedRepositoriesNotPresent(action.CheckAction):
     def __init__(self):
         self.name = "verify there is no EOL-ed CentOS 7 repository"
@@ -499,26 +407,6 @@ class AdoptAtomicRepositories(action.ActiveAction):
 
     def _revert_action(self) -> action.ActionResult:
         return action.ActionResult()
-
-
-class CheckSourcePointsToArchiveURL(action.CheckAction):
-    AUTOINSTALLERRC_PATH = os.path.expanduser('~/.autoinstallerrc')
-
-    def __init__(self):
-        self.name = "checking if SOURCE points to old archive"
-        self.description = f"""Old archive doesn't serve up-to-date Plesk.
-\tEdit {self.AUTOINSTALLERRC_PATH} and change SOURCE - i.e. https://autoinstall.plesk.com
-""".format(self)
-
-    def _do_check(self) -> bool:
-        if not os.path.exists(self.AUTOINSTALLERRC_PATH):
-            return True
-        p = re.compile(r'^\s*SOURCE\s*=\s*https?://autoinstall-archives.plesk.com')
-        with open(self.AUTOINSTALLERRC_PATH) as f:
-            for line in f:
-                if p.search(line):
-                    return False
-        return True
 
 
 class HandleInternetxRepository(action.ActiveAction):
