@@ -285,7 +285,10 @@ class Centos2AlmaConverter(DistUpgrader):
             centos2alma_actions.AssertCentosEOLedRepositoriesNotPresent(),
             common_actions.AssertNoRepositoryDuplicates(),
             common_actions.AssertConfigurationConflictsResolved(["/etc/my.cnf"]),
-            centos2alma_actions.AssertMariadbRepoAvailable(),
+            common_actions.AssertMariadbRepoAvailable(
+                centos2alma_actions.MARIADB_VERSION_ON_ALMA,
+                centos2alma_actions.KNOWN_MARIADB_REPO_FILES,
+            ),
             common_actions.AssertMariadbRepoEnabled(
                 centos2alma_actions.MARIADB_VERSION_ON_ALMA,
                 centos2alma_actions.KNOWN_MARIADB_REPO_FILES,
