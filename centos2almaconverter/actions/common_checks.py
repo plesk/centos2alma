@@ -1,10 +1,9 @@
 # Copyright 1999 - 2026. Plesk International GmbH. All rights reserved.
 
-import os
 import platform
 import subprocess
 
-from pleskdistup.common import action, dist, log, version
+from pleskdistup.common import action, dist
 
 
 # Todo. Action is not relevant now, because we checking the same thing of framework side
@@ -34,76 +33,6 @@ class AssertDistroIsAlmalinux8(action.CheckAction):
         return dist.get_distro() == dist.AlmaLinux("8")
 
 
-class AssertNoMoreThenOneKernelNamedNIC(action.CheckAction):
-    def __init__(self):
-        self.name = "checking if there is more than one NIC interface using kernel-name"
-        self.description = """The system has one or more network interface cards (NICs) using kernel-names (ethX).
-\tLeapp cannot guarantee the interface names' stability during the conversion.
-\tGive those NICs persistent names (enpXsY) to proceed with the conversion.
-\tIntarfeces: {}
-"""
-
-    def _do_check(self) -> bool:
-        # We can't use this method th get interfaces names, so just skip the check
-        if not os.path.exists("/sys/class/net"):
-            return True
-
-        interfaces = os.listdir('/sys/class/net')
-        suspicious_interfaces = [interface for interface in interfaces if interface.startswith("eth") and interface[3:].isdigit()]
-        if len(suspicious_interfaces) > 1:
-            self.description = self.description.format(", ".join(suspicious_interfaces))
-            return False
-
-        return True
-
-
-# ToDo. Implement for deb-based and move to common part. Might be useful for distupgrade/other converters
-class AssertLastInstalledKernelInUse(action.CheckAction):
-    no_kernel_installed_message: str = """There is no appropriate kernel package installed.
-\tTo proceed with the conversion, install a kernel by running: 'yum install kernel kernel-tools kernel-tools-libs'
-"""
-
-    def __init__(self):
-        self.name = "checking if the last installed kernel is in use"
-        self.description = """The last installed kernel is not in use.
-\tThe kernel version in use is '{}'. The last installed kernel version is '{}'.
-\tReboot the system to use the last installed kernel.
-"""
-
-    def _get_kernel_version_in_use(self) -> version.KernelVersion:
-        curr_kernel = subprocess.check_output(["/usr/bin/uname", "-r"], universal_newlines=True).strip()
-        log.debug("Current kernel version is '{}'".format(curr_kernel))
-        return version.KernelVersion(curr_kernel)
-
-    def _get_last_installed_kernel_version(self) -> version.KernelVersion:
-        versions = subprocess.check_output(
-            [
-                "/usr/bin/rpm", "-q", "-a", "kernel", "kernel-plus", "kernel-rt-core"
-            ], universal_newlines=True
-        ).splitlines()
-
-        if not versions:
-            return None
-
-        log.debug("Installed kernel versions: {}".format(', '.join(versions)))
-        versions = [version.KernelVersion(ver) for ver in versions]
-        return max(versions)
-
-    def _do_check(self) -> bool:
-        last_installed_kernel_version = self._get_last_installed_kernel_version()
-        if not last_installed_kernel_version:
-            self.description = self.no_kernel_installed_message
-            return False
-
-        used_kernel_version = self._get_kernel_version_in_use()
-
-        if used_kernel_version != last_installed_kernel_version:
-            self.description = self.description.format(str(used_kernel_version), str(last_installed_kernel_version))
-            return False
-
-        return True
-
-
 class AssertRedHatKernelInstalled(action.CheckAction):
     def __init__(self):
         self.name = "checking if the Red Hat kernel is installed"
@@ -123,14 +52,3 @@ class AssertRedHatKernelInstalled(action.CheckAction):
             ], universal_newlines=True
         ).splitlines()
         return len(redhat_kernel_packages) > 0
-
-
-class AssertPackagesUpToDate(action.CheckAction):
-    def __init__(self):
-        self.name = "checking if all packages are up to date"
-        self.description = "There are packages which are not up to date. Call `yum update -y && reboot` to update the packages.\n"
-
-    def _do_check(self) -> bool:
-        subprocess.check_call(["/usr/bin/yum", "clean", "all"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        checker = subprocess.run(["/usr/bin/yum", "check-update"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        return checker.returncode == 0
