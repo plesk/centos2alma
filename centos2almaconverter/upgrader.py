@@ -181,7 +181,7 @@ class Centos2AlmaConverter(DistUpgrader):
                 common_actions.HandlePleskFirewallService(),
             ],
             "Handle packages and services": [
-                centos2alma_actions.FixOsVendorPhpFpmConfiguration(),
+                common_actions.FixOsVendorPhpFpmConfiguration(),
                 common_actions.RebundleRubyApplications(),
                 common_actions.ReinstallPhpmyadminPleskComponents(),
                 common_actions.ReinstallRoundcubePleskComponents(),
