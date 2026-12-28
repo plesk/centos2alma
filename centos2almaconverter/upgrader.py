@@ -186,7 +186,7 @@ class Centos2AlmaConverter(DistUpgrader):
                 common_actions.ReinstallPhpmyadminPleskComponents(),
                 common_actions.ReinstallRoundcubePleskComponents(),
                 centos2alma_actions.ReinstallConflictPackages(options.state_dir),
-                centos2alma_actions.ReinstallPerlCpanModules(options.state_dir),
+                common_actions.ReinstallPerlCpanModules("centos2alma", options.state_dir),
                 common_actions.DisableSuspiciousKernelModules(),
                 common_actions.HandleUpdatedSpamassassinConfig(),
                 common_actions.DisableSelinuxDuringUpgrade(),
@@ -316,7 +316,7 @@ class Centos2AlmaConverter(DistUpgrader):
         else:
             checks.append(centos2alma_actions.AssertPostgresLocaleMatchesSystemOne())
         if not self.remove_unknown_perl_modules:
-            checks.append(centos2alma_actions.AssertThereIsNoUnknownPerlCpanModules())
+            checks.append(common_actions.AssertThereIsNoUnknownPerlCpanModules("centos2alma"))
         if not self.disable_spamassasin_plugins:
             checks.append(common_actions.AssertSpamassassinAdditionalPluginsDisabled())
 
