@@ -204,7 +204,7 @@ class Centos2AlmaConverter(DistUpgrader):
             "Update databases": [
                 centos2alma_actions.UpdateMariadbDatabase(),
                 centos2alma_actions.UpdateModernMariadb(),
-                centos2alma_actions.AddMysqlConnector(),
+                common_actions.AddMysqlConnector(),
             ],
             "Do convert": [
                 centos2alma_actions.AdoptRepositories(),
