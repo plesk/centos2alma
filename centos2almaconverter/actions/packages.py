@@ -467,10 +467,11 @@ class AssertCentosSignedKernelInstalled(action.CheckAction):
 
 
 class DisablePleskTechMirrorRepositories(action.ActiveAction):
-    """Disable base, updates, and extras repositories from base.repo if they use mirror.pp.plesk.tech.
+    """Disable base, updates, extras, and epel repositories from base.repo if they use mirror.pp.plesk.tech or vault.centos.org.
         The repositories have packages that conflict with AlmaLinux packages so we have to disable them.
     """
     base_repo_path: str = "/etc/yum.repos.d/base.repo"
+    repo_ids_should_be_disabled: typing.List[str] = ["base", "updates", "extras", "epel"]
     urls_should_be_disabled: typing.List[str] = [
         "mirror.pp.plesk.tech",
         "vault.centos.org",
@@ -484,7 +485,7 @@ class DisablePleskTechMirrorRepositories(action.ActiveAction):
             return False
 
         for repo in rpm.extract_repodata(self.base_repo_path):
-            if repo.id in ["base", "updates", "extras"] and repo.url:
+            if repo.id in self.repo_ids_should_be_disabled and repo.url:
                 if any(url in repo.url for url in self.urls_should_be_disabled):
                     return True
         return False
@@ -499,7 +500,7 @@ class DisablePleskTechMirrorRepositories(action.ActiveAction):
 
         disabled_repos = rpm.disable_repo_if(
             self.base_repo_path,
-            lambda repo: (repo.id in ["base", "updates", "extras"] and
+            lambda repo: (repo.id in self.repo_ids_should_be_disabled and
                           repo.url and any(url in repo.url for url in self.urls_should_be_disabled))
         )
 
