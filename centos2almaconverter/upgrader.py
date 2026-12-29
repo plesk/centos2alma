@@ -46,6 +46,7 @@ class Centos2AlmaConverter(DistUpgrader):
         self.allow_raid_devices = False
         self.remove_leapp_logs = False
         self.allow_old_script_version = False
+        self.allow_unavailable_plesk_version = False
 
     def __repr__(self) -> str:
         return f"{self.__class__.__name__}(From {self._distro_from}, To {self._distro_to})"
@@ -268,7 +269,6 @@ class Centos2AlmaConverter(DistUpgrader):
         REQUIRED_MINUMUM_SPACE_FOR_OVERLAY = max(5 * 1024 * 1024 * 1024, self.leapp_ovl_size * 1024 * 1024)
 
         checks = [
-            common_actions.AssertPleskVersionIsAvailable(),
             common_actions.AssertPleskInstallerNotInProgress(),
             common_actions.AssertAvailableSpaceForLocation("/var/lib", REQUIRED_MINUMUM_SPACE_FOR_OVERLAY),
             common_actions.AssertAvailableSpaceForLocation("/boot", 100 * 1024 * 1024),  # 100M required minimum space to store bootloader
@@ -330,6 +330,8 @@ class Centos2AlmaConverter(DistUpgrader):
 
         if not self.allow_old_script_version:
             checks.append(common_actions.AssertScriptVersionUpToDate("https://github.com/plesk/centos2alma", "centos2alma", version.DistupgradeToolVersion(get_version())))
+        if not self.allow_unavailable_plesk_version:
+            checks.append(common_actions.AssertPleskVersionIsAvailable())
 
         return checks
 
@@ -373,6 +375,9 @@ For assistance, submit an issue here {self.issues_url} and attach the feedback a
                             help="Remove leapp logs after the conversion. By default, the logs are removed after the conversion.")
         parser.add_argument("--allow-old-script-version", action="store_true", dest="allow_old_script_version", default=False,
                             help="Allow to run the script with an old version. By default, the script checks for a new version on GitHub and does not allow to run with an old one.")
+        parser.add_argument("--allow-unavailable-plesk-version", action="store_true", dest="allow_unavailable_plesk_version", default=False,
+                            help="Skip the check that the installed Plesk version is published on autoinstall.plesk.com. "
+                                 "Use this to test the conversion with a Testing/in-progress Plesk build.")
         options = parser.parse_args(args)
 
         self.upgrade_postgres_allowed = options.upgrade_postgres_allowed
@@ -383,6 +388,7 @@ For assistance, submit an issue here {self.issues_url} and attach the feedback a
         self.allow_raid_devices = options.allow_raid_devices
         self.remove_leapp_logs = options.remove_leapp_logs
         self.allow_old_script_version = options.allow_old_script_version
+        self.allow_unavailable_plesk_version = options.allow_unavailable_plesk_version
 
 
 class Centos2AlmaConverterFactory(DistUpgraderFactory):
